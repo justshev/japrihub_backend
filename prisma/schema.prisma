@@ -1,0 +1,399 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ========================
+// USER & AUTH
+// ========================
+
+model User {
+  id         String   @id @default(uuid())
+  supabaseId String   @unique @map("supabase_id")
+  fullName   String   @map("full_name")
+  email      String   @unique
+  phone      String?
+  avatar     String?
+  isFarmer   Boolean  @default(false) @map("is_farmer")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  farmer         Farmer?
+  forumPosts     ForumPost[]
+  forumComments  ForumComment[]
+  postLikes      PostLike[]
+  commentLikes   CommentLike[]
+  products       Product[]
+  productReviews ProductReview[]
+  farmerReviews  FarmerReview[]
+  conversations  ConversationParticipant[]
+  messages       Message[]
+  wishlist       Wishlist[]
+  bookmarks      Bookmark[]
+
+  @@map("users")
+}
+
+// ========================
+// FARMER
+// ========================
+
+model Farmer {
+  id       String @id @default(uuid())
+  userId   String @unique @map("user_id")
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  fullName  String @map("full_name")
+  email     String
+  phone     String
+  whatsapp  String
+
+  region  String
+  city    String
+  address String?
+
+  specialty    String
+  experience   Int
+  bio          String?  @db.Text
+  fullBio      String?  @db.Text @map("full_bio")
+  website      String?
+  farmSize     String?  @map("farm_size")
+  totalHarvest String?  @map("total_harvest")
+
+  isMentor     Boolean @default(false) @map("is_mentor")
+  isPartner    Boolean @default(false) @map("is_partner")
+  isConsultant Boolean @default(false) @map("is_consultant")
+  isVerified   Boolean @default(false) @map("is_verified")
+
+  rating         Float @default(0)
+  reviewCount    Int   @default(0) @map("review_count")
+  studentCount   Int   @default(0) @map("student_count")
+  successStories Int   @default(0) @map("success_stories")
+
+  instagram String?
+  youtube   String?
+  facebook  String?
+
+  lastActiveAt DateTime @default(now()) @map("last_active_at")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  skills         FarmerSkill[]
+  certifications FarmerCertification[]
+  gallery        FarmerGallery[]
+  services       FarmerService[]
+  reviews        FarmerReview[]
+  products       Product[]
+
+  @@map("farmers")
+}
+
+model FarmerSkill {
+  id       String @id @default(uuid())
+  farmerId String @map("farmer_id")
+  farmer   Farmer @relation(fields: [farmerId], references: [id], onDelete: Cascade)
+  name     String
+
+  @@unique([farmerId, name])
+  @@map("farmer_skills")
+}
+
+model FarmerCertification {
+  id       String @id @default(uuid())
+  farmerId String @map("farmer_id")
+  farmer   Farmer @relation(fields: [farmerId], references: [id], onDelete: Cascade)
+  name     String
+  issuer   String
+  year     Int
+
+  @@map("farmer_certifications")
+}
+
+model FarmerGallery {
+  id       String @id @default(uuid())
+  farmerId String @map("farmer_id")
+  farmer   Farmer @relation(fields: [farmerId], references: [id], onDelete: Cascade)
+  url      String
+  caption  String?
+  type     String @default("image")
+  order    Int    @default(0)
+
+  @@map("farmer_gallery")
+}
+
+model FarmerService {
+  id          String  @id @default(uuid())
+  farmerId    String  @map("farmer_id")
+  farmer      Farmer  @relation(fields: [farmerId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  price       Int
+  duration    String?
+  isActive    Boolean @default(true) @map("is_active")
+  icon        String?
+
+  @@map("farmer_services")
+}
+
+model FarmerReview {
+  id        String   @id @default(uuid())
+  farmerId  String   @map("farmer_id")
+  farmer    Farmer   @relation(fields: [farmerId], references: [id], onDelete: Cascade)
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rating    Int
+  content   String   @db.Text
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([farmerId, userId])
+  @@map("farmer_reviews")
+}
+
+// ========================
+// FORUM
+// ========================
+
+model ForumPost {
+  id       String @id @default(uuid())
+  authorId String @map("author_id")
+  author   User   @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  title    String
+  content  String   @db.Text
+  excerpt  String?  @db.Text
+  category String
+  isDraft  Boolean  @default(false) @map("is_draft")
+  isHot    Boolean  @default(false) @map("is_hot")
+
+  likeCount  Int @default(0) @map("like_count")
+  viewCount  Int @default(0) @map("view_count")
+  replyCount Int @default(0) @map("reply_count")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  tags      PostTag[]
+  images    PostImage[]
+  comments  ForumComment[]
+  likes     PostLike[]
+  bookmarks Bookmark[]
+
+  @@map("forum_posts")
+}
+
+model PostTag {
+  id     String    @id @default(uuid())
+  postId String    @map("post_id")
+  post   ForumPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  name   String
+
+  @@unique([postId, name])
+  @@map("post_tags")
+}
+
+model PostImage {
+  id     String    @id @default(uuid())
+  postId String    @map("post_id")
+  post   ForumPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  url    String
+  order  Int       @default(0)
+
+  @@map("post_images")
+}
+
+model PostLike {
+  id     String    @id @default(uuid())
+  postId String    @map("post_id")
+  post   ForumPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId String    @map("user_id")
+  user   User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, userId])
+  @@map("post_likes")
+}
+
+model Bookmark {
+  id     String    @id @default(uuid())
+  postId String    @map("post_id")
+  post   ForumPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId String    @map("user_id")
+  user   User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, userId])
+  @@map("bookmarks")
+}
+
+model ForumComment {
+  id       String    @id @default(uuid())
+  postId   String    @map("post_id")
+  post     ForumPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorId String    @map("author_id")
+  author   User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  parentId String?   @map("parent_id")
+  parent   ForumComment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies  ForumComment[] @relation("CommentReplies")
+
+  content      String  @db.Text
+  isBestAnswer Boolean @default(false) @map("is_best_answer")
+  likeCount    Int     @default(0) @map("like_count")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  likes CommentLike[]
+
+  @@map("forum_comments")
+}
+
+model CommentLike {
+  id        String       @id @default(uuid())
+  commentId String       @map("comment_id")
+  comment   ForumComment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  userId    String       @map("user_id")
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([commentId, userId])
+  @@map("comment_likes")
+}
+
+// ========================
+// MARKETPLACE / PRODUCTS
+// ========================
+
+model Product {
+  id       String  @id @default(uuid())
+  sellerId String  @map("seller_id")
+  seller   User    @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  farmerId String? @map("farmer_id")
+  farmer   Farmer? @relation(fields: [farmerId], references: [id], onDelete: SetNull)
+
+  name          String
+  description   String @db.Text
+  category      String
+  condition     String
+
+  price         Int
+  originalPrice Int?    @map("original_price")
+  unit          String
+  stock         Int
+  minOrder      Int     @default(1) @map("min_order")
+  weight        Int?
+
+  location String
+  whatsapp String
+
+  isDraft  Boolean @default(false) @map("is_draft")
+  isActive Boolean @default(true) @map("is_active")
+
+  rating      Float @default(0)
+  reviewCount Int   @default(0) @map("review_count")
+  soldCount   Int   @default(0) @map("sold_count")
+
+  badge String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  images         ProductImage[]
+  specifications ProductSpecification[]
+  reviews        ProductReview[]
+  wishlist       Wishlist[]
+
+  @@map("products")
+}
+
+model ProductImage {
+  id        String  @id @default(uuid())
+  productId String  @map("product_id")
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  url       String
+  isMain    Boolean @default(false) @map("is_main")
+  order     Int     @default(0)
+
+  @@map("product_images")
+}
+
+model ProductSpecification {
+  id        String  @id @default(uuid())
+  productId String  @map("product_id")
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  label     String
+  value     String
+
+  @@map("product_specifications")
+}
+
+model ProductReview {
+  id        String   @id @default(uuid())
+  productId String   @map("product_id")
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rating    Int
+  content   String   @db.Text
+  helpful   Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([productId, userId])
+  @@map("product_reviews")
+}
+
+model Wishlist {
+  id        String   @id @default(uuid())
+  productId String   @map("product_id")
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([productId, userId])
+  @@map("wishlist")
+}
+
+// ========================
+// CHAT / MESSAGING
+// ========================
+
+model Conversation {
+  id        String   @id @default(uuid())
+  productId String?  @map("product_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  participants ConversationParticipant[]
+  messages     Message[]
+
+  @@map("conversations")
+}
+
+model ConversationParticipant {
+  id             String       @id @default(uuid())
+  conversationId String       @map("conversation_id")
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  userId         String       @map("user_id")
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  unreadCount    Int          @default(0) @map("unread_count")
+  lastReadAt     DateTime?    @map("last_read_at")
+
+  @@unique([conversationId, userId])
+  @@map("conversation_participants")
+}
+
+model Message {
+  id             String       @id @default(uuid())
+  conversationId String       @map("conversation_id")
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String       @map("sender_id")
+  sender         User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  content  String  @db.Text
+  type     String  @default("text")
+  metadata Json?
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("messages")
+}
